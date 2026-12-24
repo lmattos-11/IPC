@@ -89,6 +89,7 @@ public:
 
     double rho = 1000.0;
     bool withGravity = true;
+    double gravityMagnitude = 9.80665; // along -y, set by "gravity <g>"
     EnergyType energyType = ET_NH;
     double YM = 1e5, PR = 0.4;
 

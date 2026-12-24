@@ -138,6 +138,9 @@ int Config::loadFromFile(const std::string& p_filePath)
             else if (token == "turnOffGravity") {
                 withGravity = false;
             }
+            else if (token == "gravity") {
+                ss >> gravityMagnitude;
+            }
             else if (token == "dampingStiff") {
                 ss >> dampingStiff;
                 if (dampingStiff < 0.0) {

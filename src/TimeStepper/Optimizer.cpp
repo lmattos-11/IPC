@@ -111,7 +111,7 @@ Optimizer<dim>::Optimizer(const Mesh<dim>& p_data0,
 
     gravity.setZero();
     if (animConfig.withGravity) {
-        gravity[1] = -9.80665;
+        gravity[1] = -animConfig.gravityMagnitude;
     }
     setTime(10.0, 0.025);
 
