@@ -124,6 +124,8 @@ protected:
     std::array<double, 2> DBCTimeRange = { 0.0, std::numeric_limits<double>::infinity() };
     std::array<double, 2> NBCTimeRange = { 0.0, std::numeric_limits<double>::infinity() };
     std::set<int> DBCVertexIdsBK;
+    std::vector<Eigen::VectorXd> DBCPositions; // one line per time step, see setDBCPositions
+    int DBCPositionsStep = 0;
 
 protected:
     static const std::vector<std::string> animScriptTypeStrs;
@@ -162,6 +164,9 @@ public:
 public:
     void setAnimScriptType(AnimScriptType p_animScriptType);
     void setMeshSeqFolderPath(const std::string& p_meshSeqFolderPath);
+    // read the positions of the Dirichlet nodes at the end of each time step: line k holds x y z of every Dirichlet
+    // node, in the order of BC_0.txt, for time step k + 1
+    void setDBCPositions(const std::string& filePath);
 
 public:
     static AnimScriptType getAnimScriptTypeByStr(const std::string& str);

@@ -127,6 +127,7 @@ public:
 
     bool restart = false;
     std::string statusPath;
+    std::string DBCPositionsPath; // set by "DBCPositions <file>", see AnimScripter::setDBCPositions
     bool disableCout = false;
 
     // collision objects

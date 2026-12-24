@@ -13,6 +13,7 @@
 #include "BarrierFunctions.hpp"
 #include "get_feasible_steps.hpp"
 #include "IglUtils.hpp"
+#include "CCDUtils.hpp"
 
 #ifdef USE_TBB
 #include <tbb/parallel_for.h>
@@ -98,7 +99,9 @@ void AnimScripter<dim>::setDBCVertices(Mesh<dim>& mesh) const
     // fix Dirchlet nodes
     if (stepStartTime >= DBCTimeRange[0] && stepStartTime < DBCTimeRange[1]) {
         for (const auto& DBC : mesh.DirichletBCs) {
-            DirichletBCType type = DBC.isZero() ? DirichletBCType::ZERO : DirichletBCType::NONZERO;
+            // nodes moved by positions read from a file are not fixed in place
+            bool isZero = DBC.isZero() && DBCPositionsStep >= DBCPositions.size();
+            DirichletBCType type = isZero ? DirichletBCType::ZERO : DirichletBCType::NONZERO;
             if (stepStartTime >= DBC.timeRange[0] && stepStartTime < DBC.timeRange[1]) {
                 for (const auto& vI : DBC.vertIds) {
                     updateType(vI, type);
@@ -1395,6 +1398,31 @@ void AnimScripter<dim>::initVelocity(const Mesh<dim>& mesh,
 }
 
 template <int dim>
+void AnimScripter<dim>::setDBCPositions(const std::string& filePath)
+{
+    std::ifstream file(filePath);
+    if (!file.is_open()) {
+        spdlog::error("Unable to read DBCPositions file {}", filePath);
+        exit(-1);
+    }
+    DBCPositions.clear();
+    DBCPositionsStep = 0;
+    std::string line;
+    while (std::getline(file, line)) {
+        std::stringstream ss(line);
+        std::vector<double> values;
+        double value;
+        while (ss >> value) {
+            values.emplace_back(value);
+        }
+        if (values.size()) {
+            DBCPositions.emplace_back(Eigen::Map<Eigen::VectorXd>(values.data(), values.size()));
+        }
+    }
+    spdlog::info("read Dirichlet node positions of {:d} time steps from {}", DBCPositions.size(), filePath);
+}
+
+template <int dim>
 int AnimScripter<dim>::stepAnimScript(Mesh<dim>& mesh,
     const SpatialHash<dim>& sh,
     std::vector<std::shared_ptr<CollisionObject<dim>>>& ACO,
@@ -1459,6 +1487,21 @@ int AnimScripter<dim>::stepAnimScript(Mesh<dim>& mesh,
                     searchDir.template segment<dim>(vI * dim)
                         += rotMtr.template block<dim, dim>(0, 0) * (mesh.V.row(vI).transpose() - rotCenter) + rotCenter + DBC.linearVelocity * dt - mesh.V.row(vI).transpose();
                 }
+            }
+        }
+
+        // move Dirichlet nodes to positions read from a file
+        if (DBCPositionsStep < DBCPositions.size()) {
+            const Eigen::VectorXd& positions = DBCPositions[DBCPositionsStep++];
+            if (positions.size() != mesh.DBCVertexIds.size() * dim) {
+                spdlog::error("DBCPositions: {:d} values for {:d} Dirichlet nodes", positions.size(), mesh.DBCVertexIds.size());
+                exit(-1);
+            }
+            int i = 0;
+            for (const auto& vI : mesh.DBCVertexIds) {
+                searchDir.template segment<dim>(vI * dim) = positions.template segment<dim>(i * dim)
+                    - invShift.template head<dim>() - mesh.V.row(vI).transpose();
+                ++i;
             }
         }
 

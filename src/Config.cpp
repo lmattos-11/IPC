@@ -513,6 +513,10 @@ int Config::loadFromFile(const std::string& p_filePath)
                 ss >> appendStr;
             }
 
+            else if (token == "DBCPositions") {
+                ss >> DBCPositionsPath;
+                DBCPositionsPath = resolvePath(DBCPositionsPath, p_filePath);
+            }
             else if (token == "restart") {
                 restart = true;
                 ss >> statusPath;

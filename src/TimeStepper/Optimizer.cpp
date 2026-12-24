@@ -169,6 +169,9 @@ Optimizer<dim>::Optimizer(const Mesh<dim>& p_data0,
     result = data0;
     animScripter.initAnimScript(result, animConfig.collisionObjects,
         animConfig.meshCollisionObjects, animConfig.DBCTimeRange, animConfig.NBCTimeRange);
+    if (!animConfig.DBCPositionsPath.empty()) {
+        animScripter.setDBCPositions(animConfig.DBCPositionsPath);
+    }
     result.saveBCNodes(outputFolderPath + "/BC_0.txt");
 
     // Initialize these to zero in case they are missing from the status file
