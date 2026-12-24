@@ -97,6 +97,7 @@ protected: // owned data
 
     std::ofstream file_iterStats;
     std::ofstream file_sysE, file_sysM, file_sysL;
+    std::ofstream file_sysEParts;
 
     int numOfLineSearch;
 
@@ -278,6 +279,8 @@ protected: // helper functions
     virtual void computeSystemEnergy(std::vector<double>& sysE,
         std::vector<Eigen::Matrix<double, 1, dim>>& sysM,
         std::vector<Eigen::Matrix<double, 1, dim>>& sysL);
+    // write the kinetic, gravitational and elastic terms of sysE of each component to sysEParts.txt
+    void writeSystemEnergyParts(void);
 
     virtual void initStepSize(const Mesh<dim>& data, double& stepSize);
 };

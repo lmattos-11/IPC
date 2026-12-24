@@ -504,6 +504,10 @@ void Optimizer<dim>::precompute(void)
         file_sysL << i << " ";
     }
     file_sysL << std::endl;
+
+    file_sysEParts.open(outputFolderPath + "sysEParts.txt");
+    file_sysEParts << std::setprecision(17);
+    writeSystemEnergyParts();
 }
 
 template <int dim>
@@ -1511,6 +1515,8 @@ bool Optimizer<dim>::fullyImplicit(void)
     }
     file_sysL << std::endl;
 
+    writeSystemEnergyParts();
+
     return (curIterI >= iterCap);
 }
 
@@ -1814,6 +1820,8 @@ bool Optimizer<dim>::fullyImplicit_IP(void)
         file_sysL << i << " ";
     }
     file_sysL << std::endl;
+
+    writeSystemEnergyParts();
 
     return false;
 }
@@ -3740,6 +3748,27 @@ void Optimizer<dim>::setupDampingMtr(const Mesh<dim>& data,
 {
     dampingMtr->set_pattern(data.vNeighbor, data.DBCVertexIds);
     computeDampingMtr(data, redoSVD, p_dampingMtr);
+}
+
+template <int dim>
+void Optimizer<dim>::writeSystemEnergyParts(void)
+{
+    // the same terms as computeSystemEnergy, written separately for each component
+    Eigen::VectorXd energyValPerElem;
+    energyTerms[0]->getEnergyValPerElemBySVD(result, true, svd, F, energyValPerElem, false);
+
+    for (int compI = 0; compI < compVAccSize.size(); ++compI) {
+        double kinetic = 0.0, gravitational = 0.0, elastic = 0.0;
+        for (int fI = (compI ? compFAccSize[compI - 1] : 0); fI < compFAccSize[compI]; ++fI) {
+            elastic += energyValPerElem[fI];
+        }
+        for (int vI = (compI ? compVAccSize[compI - 1] : 0); vI < compVAccSize[compI]; ++vI) {
+            kinetic += result.massMatrix.coeff(vI, vI) * (result.V.row(vI) - result.V_prev.row(vI)).squaredNorm() / dtSq / 2.0;
+            gravitational -= result.massMatrix.coeff(vI, vI) * gravity.dot(result.V.row(vI).transpose());
+        }
+        file_sysEParts << kinetic << " " << gravitational << " " << elastic << " ";
+    }
+    file_sysEParts << std::endl;
 }
 
 template <int dim>
